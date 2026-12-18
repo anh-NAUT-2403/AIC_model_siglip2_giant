@@ -1,5 +1,17 @@
 # AIC Frame Explorer
 
+**Dữ liệu để chạy (Google Drive):**
+https://drive.google.com/drive/folders/19vCJ04MLzUIs5NDUS6rJ1OhUr3hDDEMT
+
+Repo này chỉ chứa mã nguồn. Tải thư mục Drive trên về rồi đặt vào cạnh `app.py`:
+
+- `data/` gồm `manifest.json`, `metadata/`, `keyframe/`, `videos/`, `ocr/`, `asr/`,
+  `shot_additions/{keyframe,metadata}/` và `features_v2/siglip2-giant-opt-patch16-384/`.
+- Model `google/siglip2-giant-opt-patch16-384`: chạy `python app.py --download-model`
+  (khoảng 7 GB, lưu vào `.aic-runtime/huggingface`).
+- Chỉ mục `.aic-runtime/v2` tự tạo ở lần chạy đầu (khoảng 1,5 phút).
+- Tạo file `.env` với dòng `OPENAI_API_KEY=` nếu dùng **Tìm với LLM**.
+
 Nhấp đúp `START-AIC.cmd` hoặc chạy `python -X utf8 -B app.py` rồi mở
 `http://127.0.0.1:8765`. Giữ cửa sổ dòng lệnh mở trong lúc sử dụng.
 
