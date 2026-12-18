@@ -1,12 +1,18 @@
 # AIC Frame Explorer
 
-**Dữ liệu để chạy (Google Drive):**
+**Vector SigLIP2 giant đã trích sẵn (Google Drive):**
 https://drive.google.com/drive/folders/19vCJ04MLzUIs5NDUS6rJ1OhUr3hDDEMT
 
-Repo này chỉ chứa mã nguồn. Tải thư mục Drive trên về rồi đặt vào cạnh `app.py`:
+Repo này chỉ chứa mã nguồn. Thư mục Drive trên chỉ chứa file vector
+`siglip2-giant-opt-patch16-384_features.tar` (khoảng 970 MB, 315.801 vector 1536 chiều,
+float16), để không phải chạy lại bước trích xuất trên Colab. Giải nén vào `data/features_v2/`:
 
-- `data/` gồm `manifest.json`, `metadata/`, `keyframe/`, `videos/`, `ocr/`, `asr/`,
-  `shot_additions/{keyframe,metadata}/` và `features_v2/siglip2-giant-opt-patch16-384/`.
+```
+tar -xf siglip2-giant-opt-patch16-384_features.tar -C data/features_v2
+```
+
+- Phần còn lại của `data/` (`manifest.json`, `metadata/`, `keyframe/`, `videos/`, `ocr/`, `asr/`,
+  `shot_additions/{keyframe,metadata}/`) lấy từ bộ dữ liệu gốc của cuộc thi.
 - Model `google/siglip2-giant-opt-patch16-384`: chạy `python app.py --download-model`
   (khoảng 7 GB, lưu vào `.aic-runtime/huggingface`).
 - Chỉ mục `.aic-runtime/v2` tự tạo ở lần chạy đầu (khoảng 1,5 phút).
