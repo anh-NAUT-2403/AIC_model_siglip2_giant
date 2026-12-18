@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AIC · Tìm khoảnh khắc</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M10 4H5v5m13-5h5v5M5 18v5h5m13-5v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m11 9 8 5-8 5V9Z" fill="currentColor"/></svg></span>
+      <span><strong>AIC</strong><span class="brand-name">Frame Explorer</span></span>
+    </div>
+    <div class="modes" aria-label="Chế độ truy vấn">
+      <button id="mode-kis" type="button" aria-pressed="true">KIS</button>
+      <button id="mode-qa" type="button" aria-pressed="false">Hỏi đáp</button>
+    </div>
+    <p class="collection" id="collection">Đang mở kho dữ liệu…</p>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><h1>Tìm khoảnh khắc trong video</h1><p>Dán nguyên đề tiếng Việt hoặc ảnh chụp để tìm cảnh trong kho video.</p></div>
+      <button type="button" id="reset" class="button quiet">Phiên mới</button>
+    </div>
+    <div class="workspace">
+      <div class="left">
+        <section class="panel query-panel" aria-labelledby="query-title">
+          <div class="panel-body">
+            <div class="query-heading">
+              <h2 id="query-title">Truy vấn</h2>
+              <a class="button quiet small" id="other-search" href="/?tim=llm" target="_blank" rel="noopener" title="Mở trong tab mới">Tìm với LLM ↗</a>
+            </div>
+            <form id="llm-form" hidden>
+              <label for="llm-query">Đề bài gốc</label>
+              <textarea id="llm-query" required maxlength="4000" rows="3" placeholder="Dán nguyên câu hỏi bằng tiếng Việt"></textarea>
+              <p class="llm-help">OpenAI tự chọn tìm hình ảnh, chữ trên màn hình hoặc lời nói cho từng cảnh. AIC tìm trong kho video trên máy.</p>
+              <div class="query-actions"><button id="llm-search" class="button primary" type="submit">Viết lại và tìm</button></div>
+              <p id="llm-status" role="status"></p>
+            </form>
+            <div id="hint-area" class="hint-area" hidden>
+              <div class="hint-head"><h3 id="hints-title">Chuỗi gợi ý</h3><label id="target-label">Mở video ở <select id="target-event"></select></label></div>
+              <ol id="hints"></ol>
+              <button id="search-edits" class="button quiet small" type="button" hidden>Tìm lại với bản đã sửa</button>
+            </div>
+            <form id="query-form">
+              <label for="query" id="query-label">Đề bài hoặc mô tả cảnh</label>
+              <textarea id="query" maxlength="4000" rows="3" placeholder="Ví dụ: Một người đẩy xe qua đường ngập. Sau đó phóng viên nhắc đến triều cường."></textarea>
+              <label class="word-hint">Chữ hoặc lời nói trong video <small>(nếu nhớ)</small>
+                <input id="words" maxlength="600" placeholder="Ví dụ: triều cường tại Cần Thơ">
+              </label>
+              <div id="image-preview" class="image-preview" hidden>
+                <img id="query-image" alt="Ảnh truy vấn bạn chọn">
+                <div><button type="button" class="button quiet small" id="crop-open">Cắt ảnh</button><button type="button" class="button quiet small" id="image-remove">Bỏ ảnh</button></div>
+              </div>
+              <div class="query-actions">
+                <label class="button quiet upload" for="image-file">Chọn ảnh <kbd>Ctrl+V</kbd></label>
+                <input id="image-file" class="visually-hidden" type="file" accept="image/*">
+                <select id="relation" aria-label="Quan hệ với sự kiện trước" hidden>
+                  <option value="new">Tìm mới</option>
+                  <option value="next">Sau sự kiện trước</option>
+                  <option value="same">Cùng sự kiện</option>
+                </select>
+                <button class="button primary" type="submit" id="search">Tìm khoảnh khắc</button>
+              </div>
+              <details class="filters">
+                <summary>Bộ lọc</summary>
+                <div class="filter-grid">
+                  <label>Chỉ tìm trong video hoặc cụm<input id="video-filter" maxlength="120" placeholder="L01_V001, L24 hoặc L23, L24" title="Một video (L01_V001), một cụm (L24) hoặc nhiều mục cách nhau bằng dấu phẩy"></label>
+                  <label>Khoảng cách tối đa giữa sự kiện (giây)<input id="gap" type="number" value="45" min="0.2" max="600" step="0.1"></label>
+                </div>
+              </details>
+            </form>
+          </div>
+        </section>
+        <section class="results" aria-labelledby="result-title">
+          <div class="section-head"><h2 id="result-title">Duyệt kho video</h2><p id="result-status" role="status">Đang tải…</p></div>
+          <div id="results" class="cards"></div>
+        </section>
+      </div>
+      <div class="right">
+        <section class="panel player-panel" aria-labelledby="player-title">
+          <div class="panel-body viewer-head">
+            <div><h2 id="player-title">Kiểm tra khung hình</h2><p id="viewer-video">Chọn một kết quả để mở video gốc</p></div>
+            <span id="current-frame" class="frame-tag">Chưa chọn frame</span>
+          </div>
+          <div class="screen" id="screen">
+            <video id="video" playsinline preload="metadata" aria-label="Video gốc"></video>
+            <img id="still" alt="Khung hình đang xem" hidden>
+            <p id="screen-empty">Chọn một ảnh trong kho video</p>
+          </div>
+          <div class="panel-body viewer-controls">
+            <div id="seek-panel" hidden>
+              <div class="seek-label"><label for="seek">Tua video</label><span id="seek-time"></span></div>
+              <div class="seek-track">
+                <input type="range" id="seek" min="0" max="1" step="0.001" value="0" disabled>
+                <button id="seek-marker" type="button" title="Về frame đề xuất" aria-label="Về frame đề xuất"></button>
+              </div>
+            </div>
+            <div class="timeline" id="event-markers" aria-label="Mốc của các sự kiện"></div>
+            <div id="player-buttons">
+              <button type="button" class="button quiet small" id="play" disabled>Phát</button>
+              <button type="button" class="button quiet small" id="preroll" disabled>Xem từ 10 giây trước</button>
+              <button type="button" class="button quiet small" id="back" disabled title="Mũi tên trái">−1 frame</button>
+              <button type="button" class="button quiet small" id="forward" disabled title="Mũi tên phải">+1 frame</button>
+              <label class="visually-hidden" for="go-frame">Số frame gốc</label>
+              <input type="number" id="go-frame" min="0" step="1" placeholder="Frame" disabled title="Nhập số frame và nhấn Enter">
+              <button type="button" class="button choose" id="pick" disabled>Chọn frame đang xem</button>
+            </div>
+            <p id="player-status" role="status"> </p>
+          </div>
+        </section>
+        <section class="panel output-panel" aria-labelledby="output-title">
+          <div class="panel-body">
+            <div class="section-head"><h2 id="output-title">Đáp án để nộp</h2><span class="selection" id="selected-label">Chưa chốt</span></div>
+            <div class="copy-row">
+              <label>Video ID (mediaItemName) <span aria-hidden="true">*</span><input id="out-video" readonly placeholder="Chọn frame trước"></label>
+              <button class="button quiet" type="button" id="copy-video" disabled>Sao chép ID</button>
+            </div>
+            <div class="copy-row">
+              <label>Thời gian xuất hiện (Frame Time in ms) <span aria-hidden="true">*</span><input id="out-ms" readonly placeholder="Chọn frame trước"></label>
+              <button class="button quiet" type="button" id="copy-ms" disabled>Sao chép ms</button>
+            </div>
+            <div id="qa-answer" hidden><label>Câu trả lời<input id="answer" maxlength="300" placeholder="Nhập câu trả lời hoặc chọn bằng chứng bên dưới"></label></div>
+            <div class="output-actions">
+              <button class="button quiet small" id="copy-both" type="button" disabled>Sao chép cả hai</button>
+              <button class="button quiet small" id="copy-json" type="button" disabled>Sao chép JSON</button>
+              <span id="copy-status" role="status"></span>
+            </div>
+          </div>
+        </section>
+        <details id="evidence" class="panel evidence">
+          <summary>Chữ và lời nói gần mốc đang tìm</summary>
+          <div id="evidence-content" class="panel-body"><p>Chọn một kết quả để xem chữ và lời thoại gần đó.</p></div>
+        </details>
+      </div>
+    </div>
+  </main>
+  <dialog id="crop-dialog" aria-labelledby="crop-title">
+    <h2 id="crop-title">Cắt ảnh truy vấn</h2>
+    <p>Kéo để chọn vùng hình ảnh cần tìm.</p>
+    <canvas id="crop-canvas" aria-label="Vùng cắt ảnh"></canvas>
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" id="crop-cancel">Hủy</button>
+      <button type="button" class="button primary" id="crop-apply" disabled>Dùng vùng đã chọn</button>
+    </div>
+  </dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>

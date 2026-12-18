@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Data, model cache, built index and backups live on Google Drive, not in git
+/data/
+/.aic-runtime/
+/backups/
+/docs/
+*.tar
+*.npy
+
+__pycache__/
+*.pyc
